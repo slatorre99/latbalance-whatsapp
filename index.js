@@ -156,6 +156,12 @@ app.post('/send', authMiddleware, async (req, res) => {
 app.listen(PORT, () => {
   console.log(`\n🚀 WhatsApp service corriendo en puerto ${PORT}`);
   console.log(`   API_KEY: ${API_KEY}\n`);
+
+  // Keep-alive: ping propio cada 9 minutos para que Render no duerma el servicio
+  const selfUrl = process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${PORT}`;
+  setInterval(() => {
+    fetch(`${selfUrl}/status`).catch(() => {});
+  }, 9 * 60 * 1000);
 });
 
 connectToWhatsApp();
