@@ -11,6 +11,7 @@ import QRCode from 'qrcode';
 import pino from 'pino';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { execSync } from 'child_process';
+import { timingSafeEqual } from 'crypto';
 
 const logger = pino({ level: 'silent' });
 const app = express();
@@ -30,7 +31,11 @@ if (process.env.AUTH_INFO_B64 && !existsSync(`${AUTH_DIR}/creds.json`)) {
   }
 }
 
-const API_KEY = process.env.API_KEY ?? 'latbalance-secret';
+const API_KEY = process.env.API_KEY;
+if (!API_KEY || API_KEY.length < 24) {
+  console.error('❌ Falta API_KEY (mínimo 24 caracteres). Defínela en las variables de entorno.');
+  process.exit(1);
+}
 const PORT = process.env.PORT ?? 3001;
 
 let sock = null;
@@ -102,8 +107,12 @@ function normalizePhone(phone) {
 }
 
 function authMiddleware(req, res, next) {
-  const key = req.headers['x-api-key'];
-  if (key !== API_KEY) return res.status(401).json({ error: 'Unauthorized' });
+  const key = String(req.headers['x-api-key'] ?? '');
+  const a = Buffer.from(key);
+  const b = Buffer.from(API_KEY);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
   next();
 }
 
@@ -155,7 +164,6 @@ app.post('/send', authMiddleware, async (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`\n🚀 WhatsApp service corriendo en puerto ${PORT}`);
-  console.log(`   API_KEY: ${API_KEY}\n`);
 
   // Keep-alive: ping propio cada 9 minutos para que Render no duerma el servicio
   const selfUrl = process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${PORT}`;
