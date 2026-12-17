@@ -12,6 +12,7 @@ import pino from 'pino';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { execSync } from 'child_process';
 import { timingSafeEqual } from 'crypto';
+import { handleIncoming } from './bot/handler.js';
 
 const logger = pino({ level: 'silent' });
 const app = express();
@@ -92,6 +93,11 @@ async function connectToWhatsApp() {
   });
 
   sock.ev.on('creds.update', saveCreds);
+
+  sock.ev.on('messages.upsert', ({ messages, type }) => {
+    if (type !== 'notify') return;
+    for (const m of messages) handleIncoming(sock, m);
+  });
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

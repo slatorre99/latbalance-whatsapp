@@ -1,0 +1,36 @@
+import { config } from './config.js';
+
+export const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
+
+export const unitPrice = (it) => (Number(it.salePrice) > 0 ? Number(it.salePrice) : Number(it.basePrice ?? 0));
+export const itemName = (it) => it.nameEs || it.name;
+export const sizesOf = (it) => (it.inStock && it.sizesInStock?.length ? it.sizesInStock : it.sizes ?? []);
+
+export const msg = {
+  welcome: '¡Hola! 👋 Soy el asistente de *LatSports*. ¿Qué camiseta buscas? Escríbeme el equipo (ej: _Barcelona_, _Colombia_, _Real Madrid_) o *stock* para ver lo que tenemos listo para entregar.\n\nEn cualquier momento escribe *asesor* para hablar con una persona.',
+  noResults: 'No encontré nada con eso 😅 Prueba con otro equipo, o escribe *stock* para ver lo disponible.',
+  list: (items) =>
+    'Esto es lo que tengo:\n\n' +
+    items.map((it, i) => `*${i + 1}.* ${itemName(it)} — ${unitPrice(it) > 0 ? fmt(unitPrice(it)) : 'precio por confirmar'}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n') +
+    '\n\nResponde con el *número* de la que quieres, o escribe otro equipo para buscar de nuevo.',
+  pickInvalid: 'Respóndeme con el número de la lista (ej: *1*) o escribe otro equipo.',
+  sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,
+  sizeInvalid: (it) => `Esa talla no está disponible. Tengo: ${sizesOf(it).join(', ')}`,
+  sizeNote: (immediate) => (immediate ? '✅ Esa talla la tenemos lista para entregar.' : '📦 Esa talla va por encargo, te confirmamos el tiempo de llegada.'),
+  askName: '¿A nombre de quién va el pedido?',
+  askAddress: '¿A qué dirección te lo enviamos? (barrio, calle y detalles)',
+  askPhone: '¿Cuál es tu número de celular para coordinar la entrega?',
+  addressInvalid: 'Escríbeme la dirección completa, por favor (barrio, calle y detalles).',
+  phoneInvalid: 'Ese número no parece válido. Escríbelo con 10 dígitos (ej: 3001234567).',
+  confirm: (s) =>
+    `Revisa tu pedido:\n\n👕 ${itemName(s.item)}\n📏 Talla ${s.size}\n💰 ${unitPrice(s.item) > 0 ? fmt(unitPrice(s.item)) : 'precio por confirmar'}\n👤 ${s.name}\n📍 ${s.address}\n📱 ${s.phone}\n\n¿Todo bien? Responde *sí* para confirmar o *no* para empezar de nuevo.`,
+  restart: 'Listo, empecemos de nuevo 🙂',
+  done: (r) =>
+    `✅ ¡Pedido registrado! (ref. ${r.orderId})\n\n` +
+    (config.paymentText ? `Para pagar:\n${config.paymentText}\n\nCuando pagues, envíanos el comprobante por aquí.` : 'En un momento te enviamos los datos para el pago.'),
+  handoff: 'Listo, ya le avisé a una persona del equipo para que te escriba 🙌',
+  error: 'Uy, tuve un problema técnico 😓 Ya le avisé a una persona del equipo para que te ayude.',
+  cancelled: 'Listo, cancelé la conversación. Escríbeme *catálogo* cuando quieras volver.',
+  owner: (s, r) => `🛒 Pedido nuevo por el bot (${r.orderId})\n${itemName(s.item)} · Talla ${s.size}\n${s.name} · ${s.phone}\n${s.address}\nTotal: ${r.total > 0 ? fmt(r.total) : 'por confirmar'}`,
+  ownerHandoff: (phone) => `🙋 Un cliente pidió hablar con una persona: ${phone ?? 'número no visible'}`,
+};
