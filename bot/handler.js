@@ -13,12 +13,12 @@ const queues = new Map();   // jid -> promesa, para procesar en orden
 
 async function phoneOf(sock, key) {
   for (const jid of [key.remoteJid, key.remoteJidAlt]) {
-    if (jid?.endsWith('@s.whatsapp.net')) return withCountry(jid.split('@')[0].replace(/\D/g, ''));
+    if (jid?.endsWith('@s.whatsapp.net')) return withCountry(jid.split('@')[0].split(':')[0].replace(/\D/g, ''));
   }
   // WhatsApp ahora identifica a muchos usuarios con un LID; lo traducimos a número.
   try {
     const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(key.remoteJid);
-    if (pn?.endsWith('@s.whatsapp.net')) return withCountry(pn.split('@')[0].replace(/\D/g, ''));
+    if (pn?.endsWith('@s.whatsapp.net')) return withCountry(pn.split('@')[0].split(':')[0].replace(/\D/g, ''));
   } catch { /* sin mapeo */ }
   return null;
 }
@@ -68,7 +68,7 @@ async function processMessage(sock, m) {
   if (config.testNumbers.length) await loadTestLids(sock);
   const phone = (await phoneOf(sock, key)) ?? lidToPn.get(userOf(jid)) ?? null;
   if (config.testNumbers.length && !config.testNumbers.includes(phone)) {
-    console.log(`bot: ignorado (no es de BOT_TEST_NUMBERS; tipo ${kind(jid)}, llega ${phone ?? 'NO resuelto'} [TEMPORAL: número completo para diagnóstico], esperados ${config.testNumbers.map((n) => '...' + n.slice(-4)).join(',')})`);
+    console.log(`bot: ignorado (no es de BOT_TEST_NUMBERS; tipo ${kind(jid)}, llega ${phone ? '...' + phone.slice(-4) : 'NO resuelto'}, esperados ${config.testNumbers.map((n) => '...' + n.slice(-4)).join(',')})`);
     return;
   }
   if ((muted.get(jid) ?? 0) > Date.now()) { console.log('bot: ignorado (chat en modo asesor)'); return; }
