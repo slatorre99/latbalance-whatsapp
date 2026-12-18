@@ -19,21 +19,33 @@ async function doSearch(s, text, io) {
   if (!items.length) return io.reply(msg.noResults);
   s.items = items;
   s.step = 'pick';
-  return io.reply(msg.list(items));
+  // Foto + nombre + tallas por camiseta; si falla una foto, va solo el texto.
+  for (const [i, it] of items.entries()) {
+    const img = imageUrl(it.images?.[0]);
+    let sent = false;
+    if (img) sent = await io.image(img, msg.card(it, i)).then(() => true, () => false);
+    if (!sent) await io.reply(msg.card(it, i));
+  }
+  return io.reply(msg.listEnd);
 }
 
 async function doPick(s, text, io) {
-  const n = parseInt(text, 10);
-  if (!Number.isInteger(n)) {
-    if (text.split(/\s+/).length <= 4 && text.length > 2) return doSearch(s, text, io);
+  if (!/^\d{1,2}$/.test(text)) {
+    if (text.length > 2) return doSearch(s, text, io);
     return io.reply(msg.pickInvalid);
   }
-  const item = s.items[n - 1];
+  const item = s.items[Number(text) - 1];
   if (!item) return io.reply(msg.pickInvalid);
   s.item = item;
+  const sizes = sizesOf(item);
+  if (sizes.length === 1) {
+    s.size = sizes[0];
+    s.step = 'name';
+    await io.reply(msg.sizeOnly(item, s.size));
+    await io.reply(msg.sizeNote(item.inStock && item.sizesInStock?.includes(s.size)));
+    return io.reply(msg.askName);
+  }
   s.step = 'size';
-  const img = imageUrl(item.images?.[0]);
-  if (img) await io.image(img, itemName(item)).catch(() => {});
   return io.reply(msg.sizePrompt(item));
 }
 

@@ -15,12 +15,13 @@ export const sizesOf = (it) => (it.inStock && it.sizesInStock?.length ? it.sizes
 export const msg = {
   welcome: '¡Hola! 👋 Soy el asistente de *LatSports*. ¿Qué camiseta buscas? Escríbeme el equipo (ej: _Barcelona_, _Colombia_, _Real Madrid_) o *stock* para ver lo que tenemos listo para entregar.\n\nEn cualquier momento escribe *asesor* para hablar con una persona.',
   noResults: 'No encontré nada con eso 😅 Prueba con otro equipo, o escribe *stock* para ver lo disponible.',
-  list: (items) =>
-    'Esto es lo que tengo:\n\n' +
-    items.map((it, i) => `*${i + 1}.* ${itemName(it)}${unitPrice(it) > 0 ? ' — ' + fmt(unitPrice(it)) : ''}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n\n') +
-    '\n\nResponde con el *número* de la que quieres, o escribe otro equipo para buscar de nuevo.',
+  card: (it, i) =>
+    `*${i + 1}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
+  listEnd: `Responde con el *número* de la que quieres, o escribe otro equipo para buscar de nuevo.\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
+  list: (items) => 'Esto es lo que tengo:\n\n' + items.map((it, i) => msg.card(it, i)).join('\n\n') + '\n\n' + msg.listEnd,
   pickInvalid: 'Respóndeme con el número de la lista (ej: *1*) o escribe otro equipo.',
   sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,
+  sizeOnly: (it, size) => `Elegiste *${itemName(it)}* en talla *${size}* (es la única que tengo).`,
   sizeInvalid: (it) => `Esa talla no está disponible. Tengo: ${sizesOf(it).join(', ')}`,
   sizeNote: (immediate) => (immediate ? '✅ Esa talla la tenemos lista para entregar.' : '📦 Esa talla va por encargo, te confirmamos el tiempo de llegada.'),
   askName: '¿A nombre de quién va el pedido?',
