@@ -11,12 +11,19 @@ const sessions = new Map(); // jid -> { state, ts }
 const muted = new Map();    // jid -> hasta cuándo no se responde
 const queues = new Map();   // jid -> promesa, para procesar en orden
 
-function phoneOf(key) {
+async function phoneOf(sock, key) {
   for (const jid of [key.remoteJid, key.remoteJidAlt]) {
     if (jid?.endsWith('@s.whatsapp.net')) return withCountry(jid.split('@')[0].replace(/\D/g, ''));
   }
+  // WhatsApp ahora identifica a muchos usuarios con un LID; lo traducimos a número.
+  try {
+    const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(key.remoteJid);
+    if (pn?.endsWith('@s.whatsapp.net')) return withCountry(pn.split('@')[0].replace(/\D/g, ''));
+  } catch { /* sin mapeo */ }
   return null;
 }
+
+const kind = (jid) => String(jid).split('@')[1] ?? '?';
 
 function textOf(m) {
   return m.message?.conversation ?? m.message?.extendedTextMessage?.text ?? '';
@@ -43,10 +50,13 @@ async function processMessage(sock, m) {
   const key = m.key;
   const jid = key.remoteJid;
   const text = textOf(m).trim();
-  const phone = phoneOf(key);
-  if (!text) return;
-  if (config.testNumbers.length && !config.testNumbers.includes(phone)) return;
-  if ((muted.get(jid) ?? 0) > Date.now()) return;
+  if (!text) { console.log(`bot: ignorado (sin texto, tipo ${kind(jid)})`); return; }
+  const phone = await phoneOf(sock, key);
+  if (config.testNumbers.length && !config.testNumbers.includes(phone)) {
+    console.log(`bot: ignorado (número no está en BOT_TEST_NUMBERS; tipo ${kind(jid)}, número ${phone ? 'conocido' : 'NO resuelto'})`);
+    return;
+  }
+  if ((muted.get(jid) ?? 0) > Date.now()) { console.log('bot: ignorado (chat en modo asesor)'); return; }
 
   const io = buildIo(sock, jid);
   let session = sessions.get(jid);
@@ -63,7 +73,7 @@ async function processMessage(sock, m) {
     return io.reply(msg.cancelled);
   }
   if (!session) {
-    if (!TRIGGER.test(text)) return; // no se mete en chats normales
+    if (!TRIGGER.test(text)) { console.log('bot: ignorado (sin palabra clave)'); return; } // no se mete en chats normales
     session = { state: newState(phone ? phone.slice(-10) : null), ts: Date.now() };
     sessions.set(jid, session);
     if (!/stock/i.test(text) && text.replace(/cat[aá]logo|comprar|camisetas?|precio/gi, '').trim().length < 3) {
@@ -87,6 +97,7 @@ async function processMessage(sock, m) {
 export function handleIncoming(sock, m) {
   const key = m.key;
   const jid = key?.remoteJid;
+  if (!config.enabled && jid && !key.fromMe) console.log('bot: apagado (BOT_ENABLED no es true)');
   if (!config.enabled || !jid || key.fromMe) return Promise.resolve();
   if (jid.endsWith('@g.us') || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')) return Promise.resolve();
   const prev = queues.get(jid) ?? Promise.resolve();

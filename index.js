@@ -95,6 +95,7 @@ async function connectToWhatsApp() {
   sock.ev.on('creds.update', saveCreds);
 
   sock.ev.on('messages.upsert', ({ messages, type }) => {
+    console.log(`wa: messages.upsert tipo=${type} n=${messages.length}`);
     if (type !== 'notify') return;
     for (const m of messages) handleIncoming(sock, m);
   });
