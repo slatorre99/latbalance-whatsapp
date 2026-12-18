@@ -51,6 +51,8 @@ async function showPage(s, query, io, rawText = query) {
     s.step = 'search';
     const { items: ready } = await io.searchCatalog(query, 0, 100, 'instock');
     const nStock = WANTS_OTHER.test(rawText) ? ready.length : ready.filter((it) => !NOT_JERSEY.test(itemName(it))).length;
+    // Si hay stock, el cliente puede responder directamente con su talla.
+    if (nStock > 0) { s.step = 'stocksize'; s.stockTeam = query; }
     return io.reply(msg.catalogLink(query, items.length, nStock));
   }
   return showPool(s, 0, io);

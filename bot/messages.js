@@ -29,10 +29,11 @@ export const msg = {
     items.map((it, i) => `*${from + i + 1}.* ${itemName(it)}\n📏 ${sizesOf(it).join(', ') || 'consultar'} · ${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}`).join('\n\n') + '\n\nElige una y te mando su foto 📸',
   catalogLink: (query, n, nStock) => {
     const q = encodeURIComponent(query);
+    const base = `${config.appUrl}/catalogo?q=${q}`;
     const stock = nStock > 0
-      ? `⚡ Solo lo de *entrega inmediata* de ${query} (${nStock}):\n${config.appUrl}/catalogo?q=${q}&cat=instock`
+      ? `¿Las quieres de *entrega inmediata*? Tengo ${nStock} de ${query} listas para entregar. Dime tu *talla* y te muestro las que te sirven, o míralas aquí ya filtradas, con las tallas que hay:\n${base}&cat=instock`
       : `De ${query} no tengo nada listo para entrega inmediata; todo es por encargo 📦`;
-    return `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas con tallas aquí:\n${config.appUrl}/catalogo?q=${q}\n\n${stock}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido.`;
+    return `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas aquí:\n${base}\n\n${stock}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido.`;
   },
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,

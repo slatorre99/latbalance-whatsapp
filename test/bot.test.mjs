@@ -78,7 +78,9 @@ await say(L, 'catálogo');
 r = await say(L, 'que tienes del Real Madrid ?');
 assert(!r.includes('[imagen]') && r.includes('/catalogo?q=Real%20Madrid'), 'muchos resultados: manda el catálogo filtrado, sin fotos');
 assert(r.includes('no tengo nada listo para entrega inmediata'), 'sin stock de ese equipo: lo dice');
-r = await say(L, 'que tienes de Equipo'); assert(r.includes('cat=instock') && r.includes('(3)'), 'con stock: manda segundo enlace solo entrega inmediata');
+r = await say(L, 'que tienes de Equipo'); assert(r.includes('cat=instock') && r.includes('Tengo 3 de'), 'con stock: manda segundo enlace solo entrega inmediata');
+assert(!r.includes('precios'), 'no promete precios');
+r = await say(L, 'L'); assert(r.includes('Equipo0') && !r.includes('qué *talla*'), 'responder con la talla muestra el stock de ese equipo');
 assert((await say(L, 'dame la Barcelona')).includes('[imagen]'), 'pocos resultados: manda fotos');
 // Pedido armado desde el carrito web: el bot no responde
 await say(L, 'chao');
