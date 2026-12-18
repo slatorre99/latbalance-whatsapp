@@ -27,10 +27,13 @@ export const msg = {
     `*${n}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
   compact: (items, from) =>
     items.map((it, i) => `*${from + i + 1}.* ${itemName(it)}\n📏 ${sizesOf(it).join(', ') || 'consultar'} · ${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}`).join('\n\n') + '\n\nElige una y te mando su foto 📸',
+  catalogLink: (query, n) =>
+    `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas con precios y tallas aquí:\n\n🔗 ${config.appUrl}/catalogo?q=${encodeURIComponent(query)}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido. O escribe *stock* para ver lo que tengo de entrega inmediata.`,
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
   askStockSize: '¡Claro! 👕 Para mostrarte solo lo que te sirve: ¿qué *talla* buscas? (S, M, L, XL, XXL…) o escribe *todas* para verlo todo.',
   noStockSize: (z, avail) => `Ahora mismo no tengo talla *${z}* lista para entregar 😕 Tengo en stock: ${avail.join(', ')}. ¿Cuál prefieres? También puedes escribir un equipo para ver lo que hay por encargo, o mira el catálogo: ${config.appUrl}/catalogo`,
+  noStockTeam: (t) => `De *${t}* no tengo nada listo para entregar ahora; todo lo de ese equipo es por encargo 📦 Si quieres ver el stock de otros equipos, escríbeme tu talla (S, M, L, XL…) o *todas*.`,
   sizeChosen: (it, size) => `Elegiste *${itemName(it)}* en talla *${size}*.`,
   noMore: `Esas son todas las que tengo con esa búsqueda 🙂 Escríbeme otro equipo, o mira todo el catálogo: ${config.appUrl}/catalogo`,
   pickInvalid: 'No te entendí 😅 Dime el *número* de la camiseta (ej: *1*), el equipo que buscas, o escribe *asesor* para hablar con una persona.',

@@ -11,14 +11,19 @@ const items = [
   { id: 'a2', name: 'Barcelona 2006 Retro', images: [], sizes: ['M','L','XL'], inStock: false, sizesInStock: [], basePrice: 110000, salePrice: 99000 },
 ];
 const stock = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, name: `Equipo${i} Retro`, images: [], sizes: ['M', 'L', 'XL'], inStock: true, sizesInStock: i < 13 ? ['L'] : ['M', 'L'], basePrice: 0 }));
-const many = Array.from({ length: 6 }, (_, i) => ({ id: 'm' + i, name: `Barcelona Extra${i}`, images: ['https://photo.yupoo.com/x/e.jpg'], sizes: ['M'], inStock: false, sizesInStock: [], basePrice: 0 }));
+const madrid = Array.from({ length: 12 }, (_, i) => ({ id: 'm' + i, name: `Real Madrid Modelo${i}`, images: ['https://photo.yupoo.com/x/e.jpg'], sizes: ['M'], inStock: false, sizesInStock: [], basePrice: 0 }));
+const jacket = { id: 'j1', name: 'Barcelona Softshell Hooded Jacket', images: [], sizes: ['M'], inStock: false, sizesInStock: [], basePrice: 0 };
 globalThis.fetch = async (url, opts) => {
   calls.push([String(url), opts?.method ?? 'GET']);
   if (String(url).includes('category=instock')) {
     const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
     return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
   }
-  if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items: /barcelona/i.test(decodeURIComponent(String(url))) ? (new URL(url).searchParams.get('limit') === '10' ? [...items, ...many] : items) : [] }) };
+  if (String(url).includes('/api/catalog')) {
+    const q = decodeURIComponent(String(url));
+    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : [];
+    return { ok: true, json: async () => ({ items: out }) };
+  }
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
   throw new Error('url inesperada ' + url);
 };
@@ -63,12 +68,21 @@ r = await say(L, 'xs'); assert(r.includes('no tengo talla *XS*'), 'avisa si no h
 r = await say(L, 'busco la L'); assert(r.includes('Equipo0') && r.includes('Equipo9') && !r.includes('Equipo10') && (r.match(/\[imagen\]/g) || []).length === 0 && !r.includes('escribe *más*'), 'stock en esa talla: hasta 10, sin pedir palabra clave');
 r = await say(L, 'solo tienes esas?'); assert(r.includes('Equipo10') && r.includes('11.'), 'si pregunta "solo tienes esas?" muestra las siguientes');
 r = await say(L, 'la segunda'); assert(r.includes('Equipo11') && r.includes('talla *L*') && r.includes('nombre'), 'entiende "la segunda" de la lista mostrada y usa la talla ya elegida');
-// Más de 5 resultados: 5 con foto + resto en texto; la foto llega al elegir
+// Muchos resultados: sin fotos, manda el catálogo filtrado
 await say(L, 'chao');
 await say(L, 'catálogo');
-r = await say(L, 'barcelona');
-assert((r.match(/\[imagen\]/g) || []).length === 4 && !r.includes('Extra1 —') && r.includes('Extra3') && r.includes('te mando su foto'), '5 con foto y el resto en lista de texto');
-r = await say(L, '8'); assert(r.includes('[imagen]') && r.includes('Extra5'), 'al elegir una de la lista de texto manda su foto');
+r = await say(L, 'que tienes del Real Madrid ?');
+assert(!r.includes('[imagen]') && r.includes('/catalogo?q=Real%20Madrid'), 'muchos resultados: manda el catálogo filtrado, sin fotos');
+assert((await say(L, 'dame la Barcelona')).includes('[imagen]'), 'pocos resultados: manda fotos');
+// Pedido armado desde el carrito web: el bot no responde
+await say(L, 'chao');
+assert((await say(L, 'Hola! Quiero pedir estas camisetas 👇 • 1x Barcelona · Talla M ¿Me confirmas disponibilidad y precio final?')) === '', 'ignora pedidos del carrito web');
+// "Entrega inmediata" tras ver un equipo sin stock de ese equipo
+await say(L, 'chao');
+await say(L, 'catálogo');
+await say(L, 'barcelona');
+r = await say(L, 'pero para entrega inmediata?'); assert(r.includes('qué *talla*'), 'pide talla para entrega inmediata');
+r = await say(L, 'L'); assert(r.includes('Barcelona') === false && r.includes('no tengo nada listo'), 'si no hay stock de ese equipo lo dice');
 // Palabras clave dentro de una frase larga
 await say(L, 'chao');
 await say(L, 'catálogo');

@@ -3,6 +3,8 @@ import { msg } from './messages.js';
 import { newState, step } from './steps.js';
 import { searchCatalog, createOrder } from './api.js';
 
+// Pedido armado desde el carrito web: lo atiende una persona, el bot no responde.
+const WEB_CART = /quiero pedir estas camisetas/i;
 const TRIGGER = /cat[aá]logo|comprar|camiseta|stock|precio/i;
 const HUMAN = /\b(asesor|humano|persona|ayuda)\b/i;
 const CANCEL = /^(cancelar|salir|chao)\b/i;
@@ -89,6 +91,7 @@ async function processMessage(sock, m) {
     return io.reply(msg.cancelled);
   }
   if (!session) {
+    if (WEB_CART.test(text)) { console.log('bot: ignorado (pedido del carrito web, lo atiende una persona)'); return; }
     if (!TRIGGER.test(text)) { console.log('bot: ignorado (sin palabra clave)'); return; } // no se mete en chats normales
     session = { state: newState(phone ? phone.slice(-10) : null), ts: Date.now() };
     sessions.set(jid, session);

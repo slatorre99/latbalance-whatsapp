@@ -35,12 +35,23 @@ async function renderList(s, items, offset, io) {
   return io.reply(msg.listEnd(s.hasMore));
 }
 
-// Una página de resultados del catálogo.
-async function showPage(s, query, offset, io) {
-  const { items, hasMore } = await io.searchCatalog(query, offset, PAGE);
-  if (!items.length) return io.reply(offset ? msg.noMore : msg.noResults);
-  Object.assign(s, { items, hasMore, query, base: offset, step: 'pick' });
-  return renderList(s, items, offset, io);
+// Prendas que no son camiseta: solo se muestran si el cliente las pide.
+const NOT_JERSEY = /\b(jackets?|hoodie|hooded|puffer|vest|windbreaker|track ?suits?|pants|trousers|shorts|coat|sweatshirt|sweater|scarf|backpack|bag|cap|hat)\b/i;
+const WANTS_OTHER = /chaqueta|jacket|hoodie|buzo|sudadera|chaleco|pantaloneta|short|pants|vest|abrigo|windbreaker|puffer|gorra|morral|bolso|bufanda/i;
+
+// Busca en el catálogo (hasta 100 resultados), quita lo que no es camiseta y pagina localmente.
+async function showPage(s, query, io, rawText = query) {
+  const { items } = await io.searchCatalog(query, 0, 100);
+  s.pool = WANTS_OTHER.test(rawText) ? items : items.filter((it) => !NOT_JERSEY.test(itemName(it)));
+  s.query = query;
+  s.wantSize = null;
+  if (!s.pool.length) return io.reply(msg.noResults);
+  // Muchos resultados (ej. "Real Madrid"): no se inunda el chat de fotos, se manda el catálogo ya filtrado.
+  if (s.pool.length > PHOTOS) {
+    s.step = 'search';
+    return io.reply(msg.catalogLink(query, items.length));
+  }
+  return showPool(s, 0, io);
 }
 
 const normSize = (z) => String(z).toLowerCase().replace(/^xxxl$/, '3xl').replace(/^xxl$/, '2xl').replace(/^xxxxl$/, '4xl');
@@ -53,7 +64,14 @@ async function showPool(s, offset, io) {
 }
 
 async function doStockSize(s, text, io) {
-  const { items } = await io.searchCatalog('__stock__', 0, 100);
+  const { items: raw } = await io.searchCatalog('__stock__', 0, 100);
+  let items = raw.filter((it) => !NOT_JERSEY.test(itemName(it)));
+  if (s.stockTeam) {
+    const words = s.stockTeam.toLowerCase().split(' ').filter((w) => w.length >= 3);
+    const mine = items.filter((it) => words.every((w) => itemName(it).toLowerCase().includes(w)));
+    if (!mine.length) { const t = s.stockTeam; s.stockTeam = null; return io.reply(msg.noStockTeam(t)); }
+    items = mine;
+  }
   const all = /\b(todas?|todo|cualquiera|cualquier)\b/i.test(text);
   const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(normSize);
   const avail = [...new Set(items.flatMap((it) => it.sizesInStock ?? []))];
@@ -93,12 +111,14 @@ async function doSearch(s, text, io) {
   if (!wantsStock) {
     const q = await bestQuery(query, io);
     if (!q) return io.reply(msg.noResults);
-    s.mode = 'api'; s.wantSize = null;
-    return showPage(s, q, 0, io);
+    return showPage(s, q, io, text);
   }
-  if (wantsStock) { s.step = 'stocksize'; return io.reply(msg.askStockSize); }
-  s.mode = 'api'; s.wantSize = null;
-  return showPage(s, query, 0, io);
+  // "stock de barcelona" o "¿y para entrega inmediata?" tras ver un equipo: limitar el stock a ese equipo.
+  const named = text.replace(/stock|inmediata|disponibles?|entrega/gi, ' ').replace(FILLER, ' ').replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const prev = s.step === 'pick' && s.query && s.query !== '__stock__' ? s.query : '';
+  s.stockTeam = named.length >= 3 ? named : prev;
+  s.step = 'stocksize';
+  return io.reply(msg.askStockSize);
 }
 
 // Entiende "la 2", "la segunda", "la del Santos", "más", etc.
@@ -117,7 +137,7 @@ function pickIndex(s, text) {
 async function doPick(s, text, io) {
   if (MORE.test(text) && !/\d/.test(text)) {
     if (!s.hasMore) return io.reply(msg.noMore);
-    return s.mode === 'pool' ? showPool(s, s.base + s.items.length, io) : showPage(s, s.query, s.base + s.items.length, io);
+    return showPool(s, s.base + s.items.length, io);
   }
   const idx = pickIndex(s, text);
   const item = s.items[idx];
