@@ -3,7 +3,13 @@ import { config } from './config.js';
 export const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
 
 export const unitPrice = (it) => (Number(it.salePrice) > 0 ? Number(it.salePrice) : Number(it.basePrice ?? 0));
-export const itemName = (it) => it.nameEs || it.name;
+// Limpia basura del scraping: saltos de línea, "[2 fotos]" y rangos de talla al final ("S-4XL").
+export const itemName = (it) =>
+  String(it.nameEs || it.name || '')
+    .replace(/\[\s*\d+\s*fotos?\s*\]/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+(?:XS|S|M|L)\s*-\s*\d*X{0,3}L?\s*$/i, '')
+    .trim();
 export const sizesOf = (it) => (it.inStock && it.sizesInStock?.length ? it.sizesInStock : it.sizes ?? []);
 
 export const msg = {
@@ -11,7 +17,7 @@ export const msg = {
   noResults: 'No encontré nada con eso 😅 Prueba con otro equipo, o escribe *stock* para ver lo disponible.',
   list: (items) =>
     'Esto es lo que tengo:\n\n' +
-    items.map((it, i) => `*${i + 1}.* ${itemName(it)} — ${unitPrice(it) > 0 ? fmt(unitPrice(it)) : 'precio por confirmar'}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n') +
+    items.map((it, i) => `*${i + 1}.* ${itemName(it)} — ${unitPrice(it) > 0 ? fmt(unitPrice(it)) : 'precio por confirmar'}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n\n') +
     '\n\nResponde con el *número* de la que quieres, o escribe otro equipo para buscar de nuevo.',
   pickInvalid: 'Respóndeme con el número de la lista (ej: *1*) o escribe otro equipo.',
   sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,
