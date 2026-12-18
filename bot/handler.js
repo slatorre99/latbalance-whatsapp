@@ -68,7 +68,7 @@ async function processMessage(sock, m) {
   if (config.testNumbers.length) await loadTestLids(sock);
   const phone = (await phoneOf(sock, key)) ?? lidToPn.get(userOf(jid)) ?? null;
   if (config.testNumbers.length && !config.testNumbers.includes(phone)) {
-    console.log(`bot: ignorado (no es de BOT_TEST_NUMBERS; tipo ${kind(jid)}, llega ${phone ? '...' + phone.slice(-4) : 'NO resuelto'}, esperados ${config.testNumbers.map((n) => '...' + n.slice(-4)).join(',')})`);
+    console.log(`bot: ignorado (no es de BOT_TEST_NUMBERS; tipo ${kind(jid)}, llega ${phone ?? 'NO resuelto'} [TEMPORAL: número completo para diagnóstico], esperados ${config.testNumbers.map((n) => '...' + n.slice(-4)).join(',')})`);
     return;
   }
   if ((muted.get(jid) ?? 0) > Date.now()) { console.log('bot: ignorado (chat en modo asesor)'); return; }
