@@ -17,7 +17,7 @@ export const msg = {
   noResults: 'No encontré nada con eso 😅 Prueba con otro equipo, o escribe *stock* para ver lo disponible.',
   list: (items) =>
     'Esto es lo que tengo:\n\n' +
-    items.map((it, i) => `*${i + 1}.* ${itemName(it)} — ${unitPrice(it) > 0 ? fmt(unitPrice(it)) : 'precio por confirmar'}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n\n') +
+    items.map((it, i) => `*${i + 1}.* ${itemName(it)}${unitPrice(it) > 0 ? ' — ' + fmt(unitPrice(it)) : ''}${it.inStock ? ' ✅ entrega inmediata' : ''}`).join('\n\n') +
     '\n\nResponde con el *número* de la que quieres, o escribe otro equipo para buscar de nuevo.',
   pickInvalid: 'Respóndeme con el número de la lista (ej: *1*) o escribe otro equipo.',
   sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,
@@ -29,14 +29,16 @@ export const msg = {
   addressInvalid: 'Escríbeme la dirección completa, por favor (barrio, calle y detalles).',
   phoneInvalid: 'Ese número no parece válido. Escríbelo con 10 dígitos (ej: 3001234567).',
   confirm: (s) =>
-    `Revisa tu pedido:\n\n👕 ${itemName(s.item)}\n📏 Talla ${s.size}\n💰 ${unitPrice(s.item) > 0 ? fmt(unitPrice(s.item)) : 'precio por confirmar'}\n👤 ${s.name}\n📍 ${s.address}\n📱 ${s.phone}\n\n¿Todo bien? Responde *sí* para confirmar o *no* para empezar de nuevo.`,
+    `Revisa tu pedido:\n\n👕 ${itemName(s.item)}\n📏 Talla ${s.size}${unitPrice(s.item) > 0 ? '\n💰 ' + fmt(unitPrice(s.item)) : ''}\n👤 ${s.name}\n📍 ${s.address}\n📱 ${s.phone}\n\n¿Todo bien? Responde *sí* para confirmar o *no* para empezar de nuevo.`,
   restart: 'Listo, empecemos de nuevo 🙂',
   done: (r) =>
     `✅ ¡Pedido registrado! (ref. ${r.orderId})\n\n` +
-    (config.paymentText ? `Para pagar:\n${config.paymentText}\n\nCuando pagues, envíanos el comprobante por aquí.` : 'En un momento te enviamos los datos para el pago.'),
+    (r.total > 0
+      ? (config.paymentText ? `Para pagar:\n${config.paymentText}\n\nCuando pagues, envíanos el comprobante por aquí.` : 'En un momento te enviamos los datos para el pago.')
+      : 'Una persona del equipo te escribe en un momento para confirmarte el valor final (depende de la versión y los detalles) y pasarte los datos para pagar.'),
   handoff: 'Listo, ya le avisé a una persona del equipo para que te escriba 🙌',
   error: 'Uy, tuve un problema técnico 😓 Ya le avisé a una persona del equipo para que te ayude.',
   cancelled: 'Listo, cancelé la conversación. Escríbeme *catálogo* cuando quieras volver.',
-  owner: (s, r) => `🛒 Pedido nuevo por el bot (${r.orderId})\n${itemName(s.item)} · Talla ${s.size}\n${s.name} · ${s.phone}\n${s.address}\nTotal: ${r.total > 0 ? fmt(r.total) : 'por confirmar'}`,
+  owner: (s, r) => `🛒 Pedido nuevo por el bot (${r.orderId})\n${itemName(s.item)} · Talla ${s.size}\n${s.name} · ${s.phone}\n${s.address}\nTotal: ${r.total > 0 ? fmt(r.total) : 'sin precio, confirmar con el cliente'}`,
   ownerHandoff: (phone) => `🙋 Un cliente pidió hablar con una persona: ${phone ?? 'número no visible'}`,
 };
