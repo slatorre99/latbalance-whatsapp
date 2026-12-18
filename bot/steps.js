@@ -14,33 +14,42 @@ const titleCase = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCa
 const MORE = /\b(m[aá]s|otras|otros|siguientes?|solo (tienes|hay|son|esas|estas)|nada m[aá]s)\b/i;
 const ORD = { primera: 1, primero: 1, uno: 1, segunda: 2, segundo: 2, dos: 2, tercera: 3, tercero: 3, tres: 3, cuarta: 4, cuarto: 4, cuatro: 4, quinta: 5, quinto: 5, cinco: 5 };
 
-// Muestra una página de resultados (foto + nombre + tallas por camiseta).
+const PAGE = 10;   // camisetas por búsqueda
+const PHOTOS = 5;  // con foto; el resto va en lista de texto (la foto llega al elegir)
+
+async function sendPhoto(io, it, caption) {
+  const img = imageUrl(it.images?.[0]);
+  return img ? io.image(img, caption).then(() => true, () => false) : false;
+}
+
+// Primeras PHOTOS con foto + ficha; las demás en un solo mensaje compacto.
+async function renderList(s, items, offset, io) {
+  s.photoed = new Set();
+  for (const [i, it] of items.slice(0, PHOTOS).entries()) {
+    const card = msg.card(it, offset + i + 1);
+    if (await sendPhoto(io, it, card)) s.photoed.add(it.id);
+    else await io.reply(card);
+  }
+  const rest = items.slice(PHOTOS);
+  if (rest.length) await io.reply(msg.compact(rest, offset + PHOTOS));
+  return io.reply(msg.listEnd(s.hasMore));
+}
+
+// Una página de resultados del catálogo.
 async function showPage(s, query, offset, io) {
-  const { items, hasMore } = await io.searchCatalog(query, offset);
+  const { items, hasMore } = await io.searchCatalog(query, offset, PAGE);
   if (!items.length) return io.reply(offset ? msg.noMore : msg.noResults);
   Object.assign(s, { items, hasMore, query, base: offset, step: 'pick' });
-  for (const [i, it] of items.entries()) {
-    const n = offset + i + 1;
-    const img = imageUrl(it.images?.[0]);
-    const sent = img ? await io.image(img, msg.card(it, n)).then(() => true, () => false) : false;
-    if (!sent) await io.reply(msg.card(it, n));
-  }
-  return io.reply(msg.listEnd(hasMore));
+  return renderList(s, items, offset, io);
 }
 
 const normSize = (z) => String(z).toLowerCase().replace(/^xxxl$/, '3xl').replace(/^xxl$/, '2xl').replace(/^xxxxl$/, '4xl');
 
 // Stock filtrado por talla: se trae todo el stock y se pagina localmente.
 async function showPool(s, offset, io) {
-  const items = s.pool.slice(offset, offset + 5);
-  Object.assign(s, { items, base: offset, hasMore: s.pool.length > offset + 5, step: 'pick', mode: 'pool' });
-  for (const [i, it] of items.entries()) {
-    const n = offset + i + 1;
-    const img = imageUrl(it.images?.[0]);
-    const sent = img ? await io.image(img, msg.card(it, n)).then(() => true, () => false) : false;
-    if (!sent) await io.reply(msg.card(it, n));
-  }
-  return io.reply(msg.listEnd(s.hasMore));
+  const items = s.pool.slice(offset, offset + PAGE);
+  Object.assign(s, { items, base: offset, hasMore: s.pool.length > offset + PAGE, step: 'pick', mode: 'pool' });
+  return renderList(s, items, offset, io);
 }
 
 async function doStockSize(s, text, io) {
@@ -118,6 +127,7 @@ async function doPick(s, text, io) {
     return doSearch(s, text, io);
   }
   s.item = item;
+  if (!s.photoed?.has(item.id)) await sendPhoto(io, item, itemName(item));
   const sizes = sizesOf(item);
   const chosen = s.wantSize ? sizes.find((z) => normSize(z) === normSize(s.wantSize)) : null;
   if (chosen) {

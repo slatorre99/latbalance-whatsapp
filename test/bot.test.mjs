@@ -10,14 +10,15 @@ const items = [
   { id: 'a1', name: 'Barcelona 25/26 Local', nameEs: null, images: ['https://photo.yupoo.com/x/1.jpg'], sizes: ['S','M','L'], inStock: true, sizesInStock: ['M','L'], basePrice: 95000, salePrice: 0 },
   { id: 'a2', name: 'Barcelona 2006 Retro', images: [], sizes: ['M','L','XL'], inStock: false, sizesInStock: [], basePrice: 110000, salePrice: 99000 },
 ];
-const stock = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: `Equipo${i} Retro`, images: [], sizes: ['M', 'L', 'XL'], inStock: true, sizesInStock: i < 7 ? ['L'] : ['M', 'L'], basePrice: 0 }));
+const stock = Array.from({ length: 14 }, (_, i) => ({ id: 's' + i, name: `Equipo${i} Retro`, images: [], sizes: ['M', 'L', 'XL'], inStock: true, sizesInStock: i < 13 ? ['L'] : ['M', 'L'], basePrice: 0 }));
+const many = Array.from({ length: 6 }, (_, i) => ({ id: 'm' + i, name: `Barcelona Extra${i}`, images: ['https://photo.yupoo.com/x/e.jpg'], sizes: ['M'], inStock: false, sizesInStock: [], basePrice: 0 }));
 globalThis.fetch = async (url, opts) => {
   calls.push([String(url), opts?.method ?? 'GET']);
   if (String(url).includes('category=instock')) {
     const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
     return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
   }
-  if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items: /barcelona/i.test(decodeURIComponent(String(url))) ? items : [] }) };
+  if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items: /barcelona/i.test(decodeURIComponent(String(url))) ? (new URL(url).searchParams.get('limit') === '10' ? [...items, ...many] : items) : [] }) };
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
   throw new Error('url inesperada ' + url);
 };
@@ -59,9 +60,15 @@ await say(L, 'chao');
 await say(L, 'catálogo');
 r = await say(L, 'stock'); assert(r.includes('qué *talla*') && !r.includes('[imagen]'), 'stock pregunta la talla antes de las fotos');
 r = await say(L, 'xs'); assert(r.includes('no tengo talla *XS*'), 'avisa si no hay esa talla en stock');
-r = await say(L, 'busco la L'); assert(r.includes('Equipo0') && r.includes('5.') && !r.includes('6.') && !r.includes('escribe *más*'), 'muestra 5 del stock en esa talla sin pedir palabra clave');
-r = await say(L, 'solo tienes esas?'); assert(r.includes('Equipo5') && r.includes('7.'), 'si pregunta "solo tienes esas?" muestra las siguientes');
-r = await say(L, 'la segunda'); assert(r.includes('Equipo6') && r.includes('talla *L*') && r.includes('nombre'), 'entiende "la segunda" de la lista mostrada y usa la talla ya elegida');
+r = await say(L, 'busco la L'); assert(r.includes('Equipo0') && r.includes('Equipo9') && !r.includes('Equipo10') && (r.match(/\[imagen\]/g) || []).length === 0 && !r.includes('escribe *más*'), 'stock en esa talla: hasta 10, sin pedir palabra clave');
+r = await say(L, 'solo tienes esas?'); assert(r.includes('Equipo10') && r.includes('11.'), 'si pregunta "solo tienes esas?" muestra las siguientes');
+r = await say(L, 'la segunda'); assert(r.includes('Equipo11') && r.includes('talla *L*') && r.includes('nombre'), 'entiende "la segunda" de la lista mostrada y usa la talla ya elegida');
+// Más de 5 resultados: 5 con foto + resto en texto; la foto llega al elegir
+await say(L, 'chao');
+await say(L, 'catálogo');
+r = await say(L, 'barcelona');
+assert((r.match(/\[imagen\]/g) || []).length === 4 && !r.includes('Extra1 —') && r.includes('Extra3') && r.includes('Si eliges una, te mando su foto'), '5 con foto y el resto en lista de texto');
+r = await say(L, '8'); assert(r.includes('[imagen]') && r.includes('Extra5'), 'al elegir una de la lista de texto manda su foto');
 // Palabras clave dentro de una frase larga
 await say(L, 'chao');
 await say(L, 'catálogo');

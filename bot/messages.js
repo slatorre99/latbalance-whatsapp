@@ -17,6 +17,8 @@ export const msg = {
   noResults: `No encontré nada con eso 😅 Prueba con otro equipo, escribe *stock* para ver lo disponible o mira todo el catálogo: ${config.appUrl}/catalogo\n\nSi buscas algo específico, escribe *asesor* y una persona te ayuda.`,
   card: (it, n) =>
     `*${n}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
+  compact: (items, from) =>
+    items.map((it, i) => `*${from + i + 1}.* ${itemName(it)} — 📏 ${sizesOf(it).join(', ') || 'consultar'}${it.inStock ? ' ✅' : ' 📦'}`).join('\n') + '\n(✅ entrega inmediata · 📦 por encargo. Si eliges una, te mando su foto)',
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
   askStockSize: '¡Claro! 👕 Para mostrarte solo lo que te sirve: ¿qué *talla* buscas? (S, M, L, XL, XXL…) o escribe *todas* para verlo todo.',
