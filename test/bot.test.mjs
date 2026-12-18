@@ -25,7 +25,7 @@ globalThis.fetch = async (url, opts) => {
   }
   if (String(url).includes('/api/catalog')) {
     const q = decodeURIComponent(String(url));
-    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : /equipo/i.test(q) ? stock : [];
+    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : /equipo/i.test(q) ? stock : new URL(String(url)).searchParams.get('q')?.toLowerCase() === 'retro' ? madrid : [];
     return { ok: true, json: async () => ({ items: out }) };
   }
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
@@ -91,6 +91,10 @@ await say(L, 'catálogo');
 await say(L, 'barcelona');
 r = await say(L, 'pero para entrega inmediata?'); assert(r.includes('qué *talla*'), 'pide talla para entrega inmediata');
 r = await say(L, 'L'); assert(r.includes('Barcelona') === false && r.includes('no tengo nada listo'), 'si no hay stock de ese equipo lo dice');
+// Una palabra específica sin resultados no cae en la genérica "retro"
+await say(L, 'chao');
+await say(L, 'catálogo');
+r = await say(L, 'Me gustó la retro de Ronaldinho'); assert(r.includes('No encontré nada') && !r.includes('q=retro'), 'si no encuentra lo específico no muestra toda la categoría genérica');
 // Palabras clave dentro de una frase larga
 await say(L, 'chao');
 await say(L, 'catálogo');

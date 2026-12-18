@@ -3,7 +3,7 @@ import { imageUrl } from './api.js';
 
 const YES = /^(s[ií]+|dale|listo|ok|confirmo|confirmar|correcto|claro)(\s|[.!]|$)/i;
 const NO = /^(no|cambiar|corregir)(\s|[.!]|$)/i;
-const FILLER = /\b(quiero|busco|buscando|una|un|la|el|los|las|de|del|camisetas?|cat[aá]logo|comprar|hola|ver|me|das|dame|dime|tienes|tienen|tiene|hay|necesito|buenas|buenos|dias|tardes|noches|no|gust[oó]|gusta|ninguna|ninguno|otra|otro|otras|otros|algo|alg[uú]n|alguna|que|qu[eé]|con|para|por|favor|porfa|pero|y|o|en|mas|m[aá]s|muestrame|mu[eé]strame|mostrar|enviame|env[ií]ame|pasame|p[aá]same|quisiera|me\s+gustar[ií]a|jersey|camisa|camisa)\b/gi;
+const FILLER = /(?<![\p{L}\p{N}])(quiero|busco|buscando|una|un|la|el|los|las|de|del|camisetas?|cat[aá]logo|comprar|hola|ver|me|das|dame|dime|tienes|tienen|tiene|hay|necesito|buenas|buenos|dias|tardes|noches|no|gust[oó]|gusta|ninguna|ninguno|otra|otro|otras|otros|algo|alg[uú]n|alguna|que|qu[eé]|con|para|por|favor|porfa|pero|y|o|en|mas|m[aá]s|muestrame|mu[eé]strame|mostrar|enviame|env[ií]ame|pasame|p[aá]same|quisiera|me\s+gustar[ií]a|jersey|camisa|camisa)(?![\p{L}\p{N}])/giu;
 
 export function newState(phone) {
   return { step: 'search', phone, items: [], base: 0, hasMore: false, query: '', mode: 'api', pool: [], wantSize: null, item: null, size: null, name: null, address: null };
@@ -91,15 +91,21 @@ async function doStockSize(s, text, io) {
   return showPool(s, 0, io);
 }
 
+// Palabras demasiado genéricas: solas ("retro", "local") devuelven cientos de resultados que no son lo que pidió.
+const GENERIC = new Set(['retro', 'local', 'home', 'visitante', 'away', 'tercera', 'camiseta', 'camisetas', 'jersey', 'version', 'edition', 'edicion', 'jugador', 'player', 'original', 'nueva', 'nuevo', 'vieja', 'viejo', 'antigua', 'antiguo', 'ultima', 'temporada']);
+
 // Prueba con las palabras clave (de más largas a más cortas) hasta que el catálogo devuelva algo.
 async function bestQuery(query, io) {
   const tokens = query.split(' ').filter((w) => w.length >= 3).slice(0, 6);
   if (!tokens.length) return null;
+  const hasSpecific = tokens.some((w) => !GENERIC.has(w.toLowerCase()));
   const tried = new Set();
   for (let size = Math.min(tokens.length, 3); size >= 1; size--) {
     for (let i = 0; i + size <= tokens.length; i++) {
       const q = tokens.slice(i, i + size).join(' ');
       if (tried.has(q) || tried.size >= 10) continue;
+      // Si hay una palabra específica (ej. un jugador), no se acepta una búsqueda solo con palabras genéricas.
+      if (hasSpecific && tokens.slice(i, i + size).every((w) => GENERIC.has(w.toLowerCase()))) continue;
       tried.add(q);
       const { items } = await io.searchCatalog(q, 0, 1);
       if (items.length) return q;

@@ -3,21 +3,34 @@ import { config } from './config.js';
 export const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(n);
 
 export const unitPrice = (it) => (Number(it.salePrice) > 0 ? Number(it.salePrice) : Number(it.basePrice ?? 0));
-// Limpia basura del scraping: saltos de línea, "[2 fotos]" y rangos de talla al final ("S-4XL").
 const ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 const decode = (t) =>
   t.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
 
-// Limpia basura del scraping: entidades HTML, saltos de línea, "[2 fotos]", rangos de talla ("S-4XL") y "Columbia".
-export const itemName = (it) =>
-  decode(String(it.nameEs || it.name || ''))
-    .replace(/\[\s*\d+\s*fotos?\s*\]/gi, '')
-    .replace(/\s+/g, ' ')
-    .replace(/\s+(?:XS|S|M|L)\s*-\s*\d*X{0,3}L?\s*$/i, '')
-    .replace(/\bColumbia\b/g, 'Colombia')
-    .trim();
+// Mismos términos que traduce la página del catálogo (para que el cliente vea lo mismo en ambos lados).
+const TRANSLATE = [
+  [/\bPlayer Version\b/gi, 'Versión Jugador'], [/\bWorld Cup\b/gi, 'Copa del Mundo'], [/\bSpecial Edition\b/gi, 'Edición Especial'],
+  [/\bAnniversary\b/gi, 'Aniversario'], [/\bHome\b/gi, 'Local'], [/\bAway\b/gi, 'Visitante'], [/\bThird\b/gi, 'Tercera'],
+  [/\bGoalkeeper\b/gi, 'Portero'], [/\bGK\b/g, 'PO'], [/\bWomen'?s?\b/gi, 'Femenino'], [/\bKids Kit\b/gi, 'Kit Infantil'],
+  [/\bLong[-\s]sleeved\b/gi, 'Manga Larga'], [/\bTraining\b/gi, 'Entrenamiento'], [/\bWindbreaker\b/gi, 'Cortaviento'],
+  [/\bJacket\b/gi, 'Chaqueta'], [/\bTrack Top\b/gi, 'Top de Entrenamiento'], [/\bJersey\b/gi, 'Camiseta'],
+  [/\bCrop Top Style\b/gi, 'Estilo Crop Top'], [/\bFootball Anthem\b/gi, 'Himno Fútbol'], [/\bSize\b/gi, 'Talla'],
+];
+
+// Limpia basura del scraping (entidades HTML, saltos de línea, "[2 fotos]", rangos de talla, "Columbia") y traduce.
+export const itemName = (it) => {
+  const clean = (t) =>
+    decode(String(t || ''))
+      .replace(/\[\s*\d+\s*fotos?\s*\]/gi, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s+(?:XS|S|M|L)\s*-\s*\d*X{0,3}L?\s*$/i, '')
+      .replace(/\bColumbia\b/g, 'Colombia')
+      .trim();
+  if (it.nameEs) return clean(it.nameEs);
+  return TRANSLATE.reduce((t, [re, to]) => t.replace(re, to), clean(it.name));
+};
 export const sizesOf = (it) => (it.inStock && it.sizesInStock?.length ? it.sizesInStock : it.sizes ?? []);
 
 export const msg = {
