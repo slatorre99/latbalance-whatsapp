@@ -17,8 +17,8 @@ export const msg = {
   noResults: `No encontré nada con eso 😅 Prueba con otro equipo, escribe *stock* para ver lo disponible o mira todo el catálogo: ${config.appUrl}/catalogo\n\nSi buscas algo específico, escribe *asesor* y una persona te ayuda.`,
   card: (it, n) =>
     `*${n}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
-  listEnd: (more) =>
-    `Responde con el *número* de la que quieres${more ? ', escribe *más* para ver otras' : ''} o dime otro equipo para buscar de nuevo.\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
+  listEnd: () =>
+    `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
   askStockSize: '¡Claro! 👕 Para mostrarte solo lo que te sirve: ¿qué *talla* buscas? (S, M, L, XL, XXL…) o escribe *todas* para verlo todo.',
   noStockSize: (z, avail) => `Ahora mismo no tengo talla *${z}* lista para entregar 😕 Tengo en stock: ${avail.join(', ')}. ¿Cuál prefieres? También puedes escribir un equipo para ver lo que hay por encargo, o mira el catálogo: ${config.appUrl}/catalogo`,
   sizeChosen: (it, size) => `Elegiste *${itemName(it)}* en talla *${size}*.`,
