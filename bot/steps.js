@@ -6,38 +6,104 @@ const NO = /^(no|cambiar|corregir)(\s|[.!]|$)/i;
 const FILLER = /\b(quiero|busco|una|un|la|el|los|las|de|del|camisetas?|cat[aá]logo|comprar|hola|ver|me|das|dame|tienes|tienen|necesito|buenas|buenos|dias|tardes|noches)\b/gi;
 
 export function newState(phone) {
-  return { step: 'search', phone, items: [], item: null, size: null, name: null, address: null };
+  return { step: 'search', phone, items: [], base: 0, hasMore: false, query: '', mode: 'api', pool: [], wantSize: null, item: null, size: null, name: null, address: null };
 }
 
 const titleCase = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
+const MORE = /\b(m[aá]s|otras|otros|siguientes?|solo (tienes|hay|son|esas|estas)|nada m[aá]s)\b/i;
+const ORD = { primera: 1, primero: 1, uno: 1, segunda: 2, segundo: 2, dos: 2, tercera: 3, tercero: 3, tres: 3, cuarta: 4, cuarto: 4, cuatro: 4, quinta: 5, quinto: 5, cinco: 5 };
+
+// Muestra una página de resultados (foto + nombre + tallas por camiseta).
+async function showPage(s, query, offset, io) {
+  const { items, hasMore } = await io.searchCatalog(query, offset);
+  if (!items.length) return io.reply(offset ? msg.noMore : msg.noResults);
+  Object.assign(s, { items, hasMore, query, base: offset, step: 'pick' });
+  for (const [i, it] of items.entries()) {
+    const n = offset + i + 1;
+    const img = imageUrl(it.images?.[0]);
+    const sent = img ? await io.image(img, msg.card(it, n)).then(() => true, () => false) : false;
+    if (!sent) await io.reply(msg.card(it, n));
+  }
+  return io.reply(msg.listEnd(hasMore));
+}
+
+const normSize = (z) => String(z).toLowerCase().replace(/^xxxl$/, '3xl').replace(/^xxl$/, '2xl').replace(/^xxxxl$/, '4xl');
+
+// Stock filtrado por talla: se trae todo el stock y se pagina localmente.
+async function showPool(s, offset, io) {
+  const items = s.pool.slice(offset, offset + 5);
+  Object.assign(s, { items, base: offset, hasMore: s.pool.length > offset + 5, step: 'pick', mode: 'pool' });
+  for (const [i, it] of items.entries()) {
+    const n = offset + i + 1;
+    const img = imageUrl(it.images?.[0]);
+    const sent = img ? await io.image(img, msg.card(it, n)).then(() => true, () => false) : false;
+    if (!sent) await io.reply(msg.card(it, n));
+  }
+  return io.reply(msg.listEnd(s.hasMore));
+}
+
+async function doStockSize(s, text, io) {
+  const { items } = await io.searchCatalog('__stock__', 0, 100);
+  const all = /\b(todas?|todo|cualquiera|cualquier)\b/i.test(text);
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(normSize);
+  const avail = [...new Set(items.flatMap((it) => it.sizesInStock ?? []))];
+  const want = all ? null : avail.find((z) => words.includes(normSize(z))) ?? null;
+  if (!all && !want) {
+    const asked = words.find((w) => /^(xs|s|m|l|xl|[2-4]xl)$/.test(w));
+    if (!asked) return /stock|disponible|inmediata/i.test(text) ? io.reply(msg.askStockSize) : doSearch(s, text, io);
+    return io.reply(msg.noStockSize(asked.toUpperCase(), avail));
+  }
+  s.pool = want ? items.filter((it) => it.sizesInStock?.some((z) => normSize(z) === normSize(want))) : items;
+  s.wantSize = want;
+  if (!s.pool.length) return io.reply(msg.noResults);
+  return showPool(s, 0, io);
+}
+
 async function doSearch(s, text, io) {
   const wantsStock = /\b(stock|inmediata|disponible|disponibles)\b/i.test(text);
-  const query = wantsStock ? '__stock__' : text.replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
+  const query = wantsStock ? '__stock__' : text.replace(FILLER, ' ').replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (!query) return io.reply(msg.welcome);
-  const items = await io.searchCatalog(query);
-  if (!items.length) return io.reply(msg.noResults);
-  s.items = items;
-  s.step = 'pick';
-  // Foto + nombre + tallas por camiseta; si falla una foto, va solo el texto.
-  for (const [i, it] of items.entries()) {
-    const img = imageUrl(it.images?.[0]);
-    let sent = false;
-    if (img) sent = await io.image(img, msg.card(it, i)).then(() => true, () => false);
-    if (!sent) await io.reply(msg.card(it, i));
-  }
-  return io.reply(msg.listEnd);
+  if (wantsStock) { s.step = 'stocksize'; return io.reply(msg.askStockSize); }
+  s.mode = 'api'; s.wantSize = null;
+  return showPage(s, query, 0, io);
+}
+
+// Entiende "la 2", "la segunda", "la del Santos", "más", etc.
+function pickIndex(s, text) {
+  const t = text.toLowerCase();
+  const num = t.match(/^\D*?(\d{1,2})\D*$/);
+  if (num) return Number(num[1]) - 1 - s.base;
+  const ord = Object.keys(ORD).find((w) => new RegExp(`\\b${w}\\b`).test(t));
+  if (ord) return ORD[ord] - 1;
+  const words = t.replace(FILLER, ' ').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3);
+  if (!words.length) return -1;
+  const hits = s.items.map((it, i) => [i, itemName(it).toLowerCase()]).filter(([, n]) => words.every((w) => n.includes(w)));
+  return hits.length === 1 ? hits[0][0] : -1;
 }
 
 async function doPick(s, text, io) {
-  if (!/^\d{1,2}$/.test(text)) {
-    if (text.length > 2) return doSearch(s, text, io);
-    return io.reply(msg.pickInvalid);
+  if (MORE.test(text) && !/\d/.test(text)) {
+    if (!s.hasMore) return io.reply(msg.noMore);
+    return s.mode === 'pool' ? showPool(s, s.base + s.items.length, io) : showPage(s, s.query, s.base + s.items.length, io);
   }
-  const item = s.items[Number(text) - 1];
-  if (!item) return io.reply(msg.pickInvalid);
+  const idx = pickIndex(s, text);
+  const item = s.items[idx];
+  if (!item) {
+    // Si parece un número o texto muy corto, aclaramos; si no, lo tratamos como búsqueda nueva.
+    if (/^\D*\d{1,2}\D*$/.test(text) || text.length <= 2) return io.reply(msg.pickInvalid);
+    return doSearch(s, text, io);
+  }
   s.item = item;
   const sizes = sizesOf(item);
+  const chosen = s.wantSize ? sizes.find((z) => normSize(z) === normSize(s.wantSize)) : null;
+  if (chosen) {
+    s.size = chosen;
+    s.step = 'name';
+    await io.reply(msg.sizeChosen(item, chosen));
+    await io.reply(msg.sizeNote(true));
+    return io.reply(msg.askName);
+  }
   if (sizes.length === 1) {
     s.size = sizes[0];
     s.step = 'name';
@@ -50,8 +116,9 @@ async function doPick(s, text, io) {
 }
 
 async function doSize(s, text, io) {
-  const size = sizesOf(s.item).find((z) => z.toLowerCase() === text.trim().toLowerCase());
-  if (!size) return io.reply(msg.sizeInvalid(s.item));
+  const words = text.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  const size = sizesOf(s.item).find((z) => words.includes(z.toLowerCase()));
+  if (!size) return io.reply(words.some((w) => /^(xs|s|m|l|xl|[2-4]?xl)$/.test(w)) ? msg.sizeUnavailable(s.item) : msg.sizeInvalid(s.item));
   s.size = size;
   s.step = 'name';
   const immediate = s.item.inStock && s.item.sizesInStock?.includes(size);
@@ -94,7 +161,7 @@ async function doConfirm(s, text, io) {
   await io.notifyOwner(msg.owner(s, result));
 }
 
-const HANDLERS = { search: doSearch, pick: doPick, size: doSize, name: doName, address: doAddress, phone: doPhone, confirm: doConfirm };
+const HANDLERS = { search: doSearch, stocksize: doStockSize, pick: doPick, size: doSize, name: doName, address: doAddress, phone: doPhone, confirm: doConfirm };
 
 export async function step(s, text, io) {
   const handler = HANDLERS[s.step];

@@ -1,13 +1,13 @@
 import { config } from './config.js';
 
-export async function searchCatalog(query) {
-  const params = new URLSearchParams({ limit: '5' });
+export async function searchCatalog(query, offset = 0, limit = 5) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (query === '__stock__') params.set('category', 'instock');
   else params.set('q', query);
   const res = await fetch(`${config.appUrl}/api/catalog?${params}`, { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`catalog ${res.status}`);
   const data = await res.json();
-  return data.items ?? [];
+  return { items: data.items ?? [], hasMore: Boolean(data.hasMore) };
 }
 
 export async function createOrder(payload) {

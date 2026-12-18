@@ -10,8 +10,13 @@ const items = [
   { id: 'a1', name: 'Barcelona 25/26 Local', nameEs: null, images: ['https://photo.yupoo.com/x/1.jpg'], sizes: ['S','M','L'], inStock: true, sizesInStock: ['M','L'], basePrice: 95000, salePrice: 0 },
   { id: 'a2', name: 'Barcelona 2006 Retro', images: [], sizes: ['M','L','XL'], inStock: false, sizesInStock: [], basePrice: 110000, salePrice: 99000 },
 ];
+const stock = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, name: `Equipo${i} Retro`, images: [], sizes: ['M', 'L', 'XL'], inStock: true, sizesInStock: i < 7 ? ['L'] : ['M', 'L'], basePrice: 0 }));
 globalThis.fetch = async (url, opts) => {
   calls.push([String(url), opts?.method ?? 'GET']);
+  if (String(url).includes('category=instock')) {
+    const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
+    return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
+  }
   if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items }) };
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
   throw new Error('url inesperada ' + url);
@@ -49,4 +54,13 @@ assert((await say(J, 'catálogo')) === '', 'bot callado tras pasar a humano');
 const L = '99887766@lid';
 assert((await say(L, 'catálogo')).includes('¿Qué camiseta buscas?'), 'reconoce al número de prueba cuando llega como LID');
 assert((await say('55555555@lid', 'catálogo')) === '', 'ignora otros LID');
+// Stock: primero pregunta talla, luego muestra solo lo que sirve, con paginación y texto libre
+await say(L, 'chao');
+await say(L, 'catálogo');
+r = await say(L, 'stock'); assert(r.includes('qué *talla*') && !r.includes('[imagen]'), 'stock pregunta la talla antes de las fotos');
+r = await say(L, 'xs'); assert(r.includes('no tengo talla *XS*'), 'avisa si no hay esa talla en stock');
+r = await say(L, 'busco la L'); assert(r.includes('Equipo0') && r.includes('5.') && !r.includes('6.') && r.includes('más'), 'muestra 5 del stock en esa talla y ofrece más');
+r = await say(L, 'solo tienes esas?'); assert(r.includes('Equipo5') && r.includes('7.'), 'más: muestra las siguientes');
+r = await say(L, 'la segunda'); assert(r.includes('Equipo6') && r.includes('talla *L*') && r.includes('nombre'), 'entiende "la segunda" de la lista mostrada y usa la talla ya elegida');
+await say(L, 'chao');
 console.log('\nTodas las pruebas pasaron');
