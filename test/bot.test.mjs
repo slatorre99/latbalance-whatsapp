@@ -113,6 +113,13 @@ await say(L, 'catálogo');
 r = await say(L, 'No me gustó ninguna, que tienes del Barcelona ?'); assert(r.includes('1.') && r.includes('Barcelona'), 'encuentra el equipo dentro de una frase larga');
 r = await say(L, 'quiero algo del Liverpool'); assert(r.includes('No encontré nada') && r.includes('/catalogo'), 'si no existe, manda el enlace y la opción de asesor');
 await say(L, 'chao');
+// Si la unidad se agota entre elegir y confirmar, lo dice claro
+await say(L, 'chao');
+await say(L, 'catálogo'); await say(L, 'solouno'); await say(L, 'sí'); await say(L, 'm'); await say(L, 'Pedro Gomez'); await say(L, 'Carrera 43A # 10-20 Poblado');
+const okFetch = globalThis.fetch;
+globalThis.fetch = async (url, o) => (String(url).includes('/api/bot/order') ? { ok: false, status: 409, json: async () => ({ error: 'Stock insuficiente' }) } : okFetch(url, o));
+r = await say(L, 'sí'); assert(r.includes('se acaba de vender') && !r.includes('problema técnico'), 'si la unidad se agotó lo dice claro, sin error técnico');
+globalThis.fetch = okFetch;
 // Carrito web con varios productos: lo atiende una persona
 await say(L, 'chao');
 r = await say(L, 'Hola! Quiero pedir estas camisetas 👇\n\n• 1x Uno · Talla M\n  https://latbalance.vercel.app/catalogo?item=2003a253-93ca-44b2-a462-378d7d4be478\n\n• 1x Dos · Talla L\n  https://latbalance.vercel.app/catalogo?item=2003a253-93ca-44b2-a462-378d7d4be478');

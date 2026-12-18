@@ -58,6 +58,7 @@ export const msg = {
   cartHuman: 'Recibí tu pedido 🙌 Una persona del equipo te escribe en un momento para confirmarte disponibilidad y precio.',
   ownerCart: (text, phone) => `🛒 Pedido del carrito web (${phone ?? 'número no visible'}), atiéndelo tú:\n\n${text.slice(0, 900)}`,
   oneEnd: (size) => `¿Te la separo${size ? ` en talla *${size}*` : ''}? Responde *sí* y seguimos con tus datos de envío 🙂`,
+  soldOut: `Uy, justo se acaba de vender esa unidad 😕 Escríbeme otro equipo o talla, o mira todo el catálogo: ${config.appUrl}/catalogo`,
   noMore: `Esas son todas las que tengo con esa búsqueda 🙂 Escríbeme otro equipo, o mira todo el catálogo: ${config.appUrl}/catalogo`,
   pickInvalid: 'No te entendí 😅 Dime el *número* de la camiseta (ej: *1*), el equipo que buscas, o escribe *asesor* para hablar con una persona.',
   sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,

@@ -219,10 +219,20 @@ async function doPhone(s, text, io) {
 async function doConfirm(s, text, io) {
   if (NO.test(text)) { Object.assign(s, newState(s.phone), { phone: s.phone }); await io.reply(msg.restart); return io.reply(msg.welcome); }
   if (!YES.test(text)) return io.reply(msg.confirm(s));
-  const result = await io.createOrder({
-    itemId: s.item.id, size: s.size, quantity: 1,
-    clientName: s.name, phone: s.phone, address: s.address,
-  });
+  let result;
+  try {
+    result = await io.createOrder({
+      itemId: s.item.id, size: s.size, quantity: 1,
+      clientName: s.name, phone: s.phone, address: s.address,
+    });
+  } catch (e) {
+    // Otro cliente se llevó la unidad entre que eligió y confirmó.
+    if (/stock insuficiente|talla no disponible/i.test(e.message)) {
+      s.step = 'search';
+      return io.reply(msg.soldOut);
+    }
+    throw e;
+  }
   s.step = 'done';
   await io.reply(msg.done(result));
   await io.notifyOwner(msg.owner(s, result));
