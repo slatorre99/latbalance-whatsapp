@@ -26,3 +26,10 @@ export function imageUrl(raw) {
   if (!raw) return null;
   return /yupoo\.com/.test(raw) ? `${config.appUrl}/api/img?url=${encodeURIComponent(raw)}` : raw;
 }
+
+export async function getItem(id) {
+  const res = await fetch(`${config.appUrl}/api/catalog?id=${encodeURIComponent(id)}&limit=1&offset=0`, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`catalog item ${res.status}`);
+  const data = await res.json();
+  return data.items?.[0] ?? null;
+}

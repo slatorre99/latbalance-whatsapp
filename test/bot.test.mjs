@@ -23,9 +23,10 @@ globalThis.fetch = async (url, opts) => {
     const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
     return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
   }
+  if (/[?&]id=/.test(String(url))) return { ok: true, json: async () => ({ items: [items[0]] }) };
   if (String(url).includes('/api/catalog')) {
     const q = decodeURIComponent(String(url));
-    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : /equipo/i.test(q) ? stock : new URL(String(url)).searchParams.get('q')?.toLowerCase() === 'retro' ? madrid : [];
+    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : /solouno/i.test(q) ? [items[0]] : /equipo/i.test(q) ? stock : new URL(String(url)).searchParams.get('q')?.toLowerCase() === 'retro' ? madrid : [];
     return { ok: true, json: async () => ({ items: out }) };
   }
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
@@ -82,9 +83,17 @@ r = await say(L, 'que tienes de Equipo'); assert(r.includes('cat=instock') && r.
 assert(!r.includes('precios'), 'no promete precios');
 r = await say(L, 'L'); assert(r.includes('Equipo0') && !r.includes('qué *talla*'), 'responder con la talla muestra el stock de ese equipo');
 assert((await say(L, 'dame la Barcelona')).includes('[imagen]'), 'pocos resultados: manda fotos');
-// Pedido armado desde el carrito web: el bot no responde
+// Un solo resultado: pide confirmar con "sí"
 await say(L, 'chao');
-assert((await say(L, 'Hola! Quiero pedir estas camisetas 👇 • 1x Barcelona · Talla M ¿Me confirmas disponibilidad y precio final?')) === '', 'ignora pedidos del carrito web');
+await say(L, 'catálogo');
+r = await say(L, 'solouno'); assert(r.includes('Responde *sí*') && !r.includes('Dime cuál te gusta'), 'un solo resultado: pregunta si se la separa');
+r = await say(L, 'sí'); assert(r.includes('Elegiste') && r.includes('talla'), 'con "sí" elige el único resultado');
+// Carrito web con un solo producto: el bot sigue con los datos de envío
+await say(L, 'chao');
+r = await say(L, 'Hola! Quiero pedir estas camisetas 👇\n\n• 1x Barcelona 25/26 Local · Talla M\n  https://latbalance.vercel.app/catalogo?item=2003a253-93ca-44b2-a462-378d7d4be478\n\n¿Me confirmas disponibilidad y precio final?');
+assert(r.includes('Recibí tu pedido') && r.includes('talla *M*') && r.includes('nombre'), 'carrito web con un producto: sigue con nombre y dirección');
+r = await say(L, 'Maria Lopez'); r = await say(L, 'Calle 5 # 6-7 Laureles'); assert(r.includes('Revisa tu pedido') && r.includes('Barcelona'), 'y llega al resumen del pedido');
+await say(L, 'chao');
 // "Entrega inmediata" tras ver un equipo sin stock de ese equipo
 await say(L, 'chao');
 await say(L, 'catálogo');
@@ -104,4 +113,9 @@ await say(L, 'catálogo');
 r = await say(L, 'No me gustó ninguna, que tienes del Barcelona ?'); assert(r.includes('1.') && r.includes('Barcelona'), 'encuentra el equipo dentro de una frase larga');
 r = await say(L, 'quiero algo del Liverpool'); assert(r.includes('No encontré nada') && r.includes('/catalogo'), 'si no existe, manda el enlace y la opción de asesor');
 await say(L, 'chao');
+// Carrito web con varios productos: lo atiende una persona
+await say(L, 'chao');
+r = await say(L, 'Hola! Quiero pedir estas camisetas 👇\n\n• 1x Uno · Talla M\n  https://latbalance.vercel.app/catalogo?item=2003a253-93ca-44b2-a462-378d7d4be478\n\n• 1x Dos · Talla L\n  https://latbalance.vercel.app/catalogo?item=2003a253-93ca-44b2-a462-378d7d4be478');
+assert(r.includes('Una persona del equipo') && sent.some((x) => String(x[0]).includes('3009998877')), 'carrito con varios: pasa a una persona y avisa al dueño');
+assert((await say(L, 'catálogo')) === '', 'y el bot queda callado en ese chat');
 console.log('\nTodas las pruebas pasaron');

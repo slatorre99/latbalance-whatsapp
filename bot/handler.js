@@ -1,10 +1,9 @@
 import { config, withCountry } from './config.js';
 import { msg } from './messages.js';
 import { newState, step } from './steps.js';
-import { searchCatalog, createOrder } from './api.js';
+import { searchCatalog, createOrder, getItem } from './api.js';
+import { WEB_CART, handleWebCart } from './cart.js';
 
-// Pedido armado desde el carrito web: lo atiende una persona, el bot no responde.
-const WEB_CART = /quiero pedir estas camisetas/i;
 const TRIGGER = /cat[aá]logo|comprar|camiseta|stock|precio/i;
 const HUMAN = /\b(asesor|humano|persona|ayuda)\b/i;
 const CANCEL = /^(cancelar|salir|chao)\b/i;
@@ -80,6 +79,13 @@ async function processMessage(sock, m) {
   let session = sessions.get(jid);
   if (session && Date.now() - session.ts > config.sessionMs) { sessions.delete(jid); session = null; }
 
+  if (WEB_CART.test(text)) {
+    sessions.delete(jid);
+    const state = await handleWebCart(text, phone, io, { getItem }).catch((e) => { console.error('bot cart error:', e.message); return null; });
+    if (state) sessions.set(jid, { state, ts: Date.now() });
+    else muted.set(jid, Date.now() + config.handoffMs);
+    return;
+  }
   if (HUMAN.test(text)) {
     muted.set(jid, Date.now() + config.handoffMs);
     sessions.delete(jid);
@@ -91,7 +97,6 @@ async function processMessage(sock, m) {
     return io.reply(msg.cancelled);
   }
   if (!session) {
-    if (WEB_CART.test(text)) { console.log('bot: ignorado (pedido del carrito web, lo atiende una persona)'); return; }
     if (!TRIGGER.test(text)) { console.log('bot: ignorado (sin palabra clave)'); return; } // no se mete en chats normales
     session = { state: newState(phone ? phone.slice(-10) : null), ts: Date.now() };
     sessions.set(jid, session);

@@ -32,6 +32,10 @@ async function renderList(s, items, offset, io) {
   }
   const rest = items.slice(PHOTOS);
   if (rest.length) await io.reply(msg.compact(rest, offset + PHOTOS));
+  if (items.length === 1) {
+    const sizes = sizesOf(items[0]);
+    return io.reply(msg.oneEnd(s.wantSize ? sizes.find((z) => normSize(z) === normSize(s.wantSize)) : sizes.length === 1 ? sizes[0] : null));
+  }
   return io.reply(msg.listEnd(s.hasMore));
 }
 
@@ -149,7 +153,7 @@ async function doPick(s, text, io) {
     if (!s.hasMore) return io.reply(msg.noMore);
     return showPool(s, s.base + s.items.length, io);
   }
-  const idx = pickIndex(s, text);
+  const idx = s.items.length === 1 && YES.test(text) ? 0 : pickIndex(s, text);
   const item = s.items[idx];
   if (!item) {
     // Si parece un número o texto muy corto, aclaramos; si no, lo tratamos como búsqueda nueva.

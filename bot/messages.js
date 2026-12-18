@@ -46,7 +46,7 @@ export const msg = {
     const stock = nStock > 0
       ? `¿Las quieres de *entrega inmediata*? Tengo ${nStock} de ${query} listas para entregar. Dime tu *talla* y te muestro las que te sirven, o míralas aquí ya filtradas, con las tallas que hay:\n${base}&cat=instock`
       : `De ${query} no tengo nada listo para entrega inmediata; todo es por encargo 📦`;
-    return `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas aquí:\n${base}\n\n${stock}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido.`;
+    return `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas aquí:\n${base}\n\n${stock}\n\nCuando te guste una, ábrela en la página, agrégala al carrito y toca *Solicitar cotización por WhatsApp*: me llega y sigo con tus datos de envío 🙌`;
   },
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
@@ -54,6 +54,10 @@ export const msg = {
   noStockSize: (z, avail) => `Ahora mismo no tengo talla *${z}* lista para entregar 😕 Tengo en stock: ${avail.join(', ')}. ¿Cuál prefieres? También puedes escribir un equipo para ver lo que hay por encargo, o mira el catálogo: ${config.appUrl}/catalogo`,
   noStockTeam: (t) => `De *${t}* no tengo nada listo para entregar ahora; todo lo de ese equipo es por encargo 📦 Si quieres ver el stock de otros equipos, escríbeme tu talla (S, M, L, XL…) o *todas*.`,
   sizeChosen: (it, size) => `Elegiste *${itemName(it)}* en talla *${size}*.`,
+  cartChosen: (it, size) => `¡Hola! Recibí tu pedido 🙌 Elegiste *${itemName(it)}* en talla *${size}*.`,
+  cartHuman: 'Recibí tu pedido 🙌 Una persona del equipo te escribe en un momento para confirmarte disponibilidad y precio.',
+  ownerCart: (text, phone) => `🛒 Pedido del carrito web (${phone ?? 'número no visible'}), atiéndelo tú:\n\n${text.slice(0, 900)}`,
+  oneEnd: (size) => `¿Te la separo${size ? ` en talla *${size}*` : ''}? Responde *sí* y seguimos con tus datos de envío 🙂`,
   noMore: `Esas son todas las que tengo con esa búsqueda 🙂 Escríbeme otro equipo, o mira todo el catálogo: ${config.appUrl}/catalogo`,
   pickInvalid: 'No te entendí 😅 Dime el *número* de la camiseta (ej: *1*), el equipo que buscas, o escribe *asesor* para hablar con una persona.',
   sizePrompt: (it) => `Elegiste *${itemName(it)}*. ¿Qué talla? Tengo: ${sizesOf(it).join(', ')}`,
