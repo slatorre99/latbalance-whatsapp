@@ -3,7 +3,7 @@ import { imageUrl } from './api.js';
 
 const YES = /^(s[ií]+|dale|listo|ok|confirmo|confirmar|correcto|claro)(\s|[.!]|$)/i;
 const NO = /^(no|cambiar|corregir)(\s|[.!]|$)/i;
-const FILLER = /(?<![\p{L}\p{N}])(quiero|busco|buscando|una|un|la|el|los|las|de|del|camisetas?|cat[aá]logo|comprar|hola|ver|me|das|dame|dime|tienes|tienen|tiene|hay|necesito|buenas|buenos|dias|tardes|noches|no|gust[oó]|gusta|ninguna|ninguno|otra|otro|otras|otros|algo|alg[uú]n|alguna|que|qu[eé]|con|para|por|favor|porfa|pero|y|o|en|mas|m[aá]s|muestrame|mu[eé]strame|mostrar|enviame|env[ií]ame|pasame|p[aá]same|quisiera|me\s+gustar[ií]a|jersey|camisa|camisa)(?![\p{L}\p{N}])/giu;
+const FILLER = /(?<![\p{L}\p{N}])(quiero|busco|buscando|una|un|la|el|los|las|de|del|camisetas?|cat[aá]logo|comprar|hola|ver|me|das|dame|dime|tienes|tienen|tiene|hay|necesito|buenas|buenos|buen|buena|dias?|tardes|noches|gracias|amable|amablemente|hey|manda|mandame|mandar|enviar|envia|enviame|pasa|pasame|muestra|no|gust[oó]|gusta|ninguna|ninguno|otra|otro|otras|otros|algo|alg[uú]n|alguna|que|qu[eé]|con|para|por|favor|porfa|pero|y|o|en|mas|m[aá]s|muestrame|mu[eé]strame|mostrar|enviame|env[ií]ame|pasame|p[aá]same|quisiera|me\s+gustar[ií]a|jersey|camisa|camisa)(?![\p{L}\p{N}])/giu;
 
 export function newState(phone) {
   return { step: 'search', phone, items: [], base: 0, hasMore: false, query: '', mode: 'api', pool: [], wantSize: null, item: null, size: null, name: null, address: null };
@@ -116,7 +116,7 @@ async function bestQuery(query, io) {
 
 async function doSearch(s, text, io) {
   const wantsStock = /\b(stock|inmediata|disponible|disponibles)\b/i.test(text);
-  const query = wantsStock ? '__stock__' : text.replace(FILLER, ' ').replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const query = wantsStock ? '__stock__' : text.normalize('NFD').replace(/\p{M}/gu, '').replace(FILLER, ' ').replace(/[^\p{L}\p{N}\s/]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (!query) return io.reply(msg.welcome);
   if (!wantsStock) {
     const q = await bestQuery(query, io);

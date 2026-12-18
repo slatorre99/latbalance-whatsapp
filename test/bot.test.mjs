@@ -91,6 +91,9 @@ await say(L, 'catálogo');
 await say(L, 'barcelona');
 r = await say(L, 'pero para entrega inmediata?'); assert(r.includes('qué *talla*'), 'pide talla para entrega inmediata');
 r = await say(L, 'L'); assert(r.includes('Barcelona') === false && r.includes('no tengo nada listo'), 'si no hay stock de ese equipo lo dice');
+// Saludo + cortesía con "catálogo" no se busca como camiseta
+await say(L, 'chao');
+r = await say(L, 'Buenos días, envíame el catálogo por favor'); assert(r.includes('¿Qué camiseta buscas?'), 'saludo con cortesía y catálogo muestra la bienvenida');
 // Una palabra específica sin resultados no cae en la genérica "retro"
 await say(L, 'chao');
 await say(L, 'catálogo');
