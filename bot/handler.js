@@ -53,12 +53,13 @@ async function processMessage(sock, m) {
   if (!text) { console.log(`bot: ignorado (sin texto, tipo ${kind(jid)})`); return; }
   const phone = await phoneOf(sock, key);
   if (config.testNumbers.length && !config.testNumbers.includes(phone)) {
-    console.log(`bot: ignorado (número no está en BOT_TEST_NUMBERS; tipo ${kind(jid)}, número ${phone ? 'conocido' : 'NO resuelto'})`);
+    console.log(`bot: ignorado (no es de BOT_TEST_NUMBERS; tipo ${kind(jid)}, llega ${phone ? '...' + phone.slice(-4) : 'NO resuelto'}, esperados ${config.testNumbers.map((n) => '...' + n.slice(-4)).join(',')})`);
     return;
   }
   if ((muted.get(jid) ?? 0) > Date.now()) { console.log('bot: ignorado (chat en modo asesor)'); return; }
 
   const io = buildIo(sock, jid);
+  console.log(`bot: atendiendo ...${(phone ?? '????').slice(-4)} (${sessions.get(jid)?.state.step ?? 'nuevo'})`);
   let session = sessions.get(jid);
   if (session && Date.now() - session.ts > config.sessionMs) { sessions.delete(jid); session = null; }
 
