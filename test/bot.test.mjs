@@ -17,7 +17,7 @@ globalThis.fetch = async (url, opts) => {
     const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
     return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
   }
-  if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items }) };
+  if (String(url).includes('/api/catalog')) return { ok: true, json: async () => ({ items: /barcelona/i.test(decodeURIComponent(String(url))) ? items : [] }) };
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
   throw new Error('url inesperada ' + url);
 };
@@ -62,5 +62,10 @@ r = await say(L, 'xs'); assert(r.includes('no tengo talla *XS*'), 'avisa si no h
 r = await say(L, 'busco la L'); assert(r.includes('Equipo0') && r.includes('5.') && !r.includes('6.') && !r.includes('escribe *más*'), 'muestra 5 del stock en esa talla sin pedir palabra clave');
 r = await say(L, 'solo tienes esas?'); assert(r.includes('Equipo5') && r.includes('7.'), 'si pregunta "solo tienes esas?" muestra las siguientes');
 r = await say(L, 'la segunda'); assert(r.includes('Equipo6') && r.includes('talla *L*') && r.includes('nombre'), 'entiende "la segunda" de la lista mostrada y usa la talla ya elegida');
+// Palabras clave dentro de una frase larga
+await say(L, 'chao');
+await say(L, 'catálogo');
+r = await say(L, 'No me gustó ninguna, que tienes del Barcelona ?'); assert(r.includes('1.') && r.includes('Barcelona'), 'encuentra el equipo dentro de una frase larga');
+r = await say(L, 'quiero algo del Liverpool'); assert(r.includes('No encontré nada') && r.includes('/catalogo'), 'si no existe, manda el enlace y la opción de asesor');
 await say(L, 'chao');
 console.log('\nTodas las pruebas pasaron');
