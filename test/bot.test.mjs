@@ -20,6 +20,7 @@ globalThis.fetch = async (url, opts) => {
 const { handleIncoming } = await import('../bot/handler.js');
 const sent = [];
 const sock = {
+  signalRepository: { lidMapping: { getLIDForPN: async (pn) => (pn.startsWith('573001112233') ? '99887766:5@lid' : null) } },
   sendPresenceUpdate: async () => {},
   sendMessage: async (jid, c) => { sent.push([jid, c.text ?? `[imagen] ${c.caption}`]); },
 };
@@ -43,4 +44,8 @@ r = await say(J, 'sí'); assert(r.includes('ord123') && r.includes('Nequi'), 'cr
 assert(sent.length >= 1 && calls.some((c) => c[0].includes('/api/bot/order') && c[1] === 'POST'), 'llamó a la API de pedidos');
 r = await say(J, 'asesor'); assert(r.includes('persona del equipo'), 'pasa a humano');
 assert((await say(J, 'catálogo')) === '', 'bot callado tras pasar a humano');
+// Usuario que llega como LID (sin número visible)
+const L = '99887766@lid';
+assert((await say(L, 'catálogo')).includes('¿Qué camiseta buscas?'), 'reconoce al número de prueba cuando llega como LID');
+assert((await say('55555555@lid', 'catálogo')) === '', 'ignora otros LID');
 console.log('\nTodas las pruebas pasaron');
