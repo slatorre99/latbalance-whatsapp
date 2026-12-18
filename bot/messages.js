@@ -27,8 +27,13 @@ export const msg = {
     `*${n}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
   compact: (items, from) =>
     items.map((it, i) => `*${from + i + 1}.* ${itemName(it)}\n📏 ${sizesOf(it).join(', ') || 'consultar'} · ${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}`).join('\n\n') + '\n\nElige una y te mando su foto 📸',
-  catalogLink: (query, n) =>
-    `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas con precios y tallas aquí:\n\n🔗 ${config.appUrl}/catalogo?q=${encodeURIComponent(query)}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido. O escribe *stock* para ver lo que tengo de entrega inmediata.`,
+  catalogLink: (query, n, nStock) => {
+    const q = encodeURIComponent(query);
+    const stock = nStock > 0
+      ? `⚡ Solo lo de *entrega inmediata* de ${query} (${nStock}):\n${config.appUrl}/catalogo?q=${q}&cat=instock`
+      : `De ${query} no tengo nada listo para entrega inmediata; todo es por encargo 📦`;
+    return `¡Tengo ${n >= 100 ? 'más de 100' : 'varias'} de *${query}*! 🙌 Para no llenarte el chat de fotos, míralas todas con tallas aquí:\n${config.appUrl}/catalogo?q=${q}\n\n${stock}\n\nCuando te guste una, dime el *nombre* y la dejo lista para tu pedido.`;
+  },
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
   askStockSize: '¡Claro! 👕 Para mostrarte solo lo que te sirve: ¿qué *talla* buscas? (S, M, L, XL, XXL…) o escribe *todas* para verlo todo.',

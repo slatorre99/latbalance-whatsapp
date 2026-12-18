@@ -15,13 +15,17 @@ const madrid = Array.from({ length: 12 }, (_, i) => ({ id: 'm' + i, name: `Real 
 const jacket = { id: 'j1', name: 'Barcelona Softshell Hooded Jacket', images: [], sizes: ['M'], inStock: false, sizesInStock: [], basePrice: 0 };
 globalThis.fetch = async (url, opts) => {
   calls.push([String(url), opts?.method ?? 'GET']);
+  if (String(url).includes('category=instock') && new URL(url).searchParams.has('q')) {
+    const q = (new URL(url).searchParams.get('q') || '').toLowerCase();
+    return { ok: true, json: async () => ({ items: /equipo/.test(q) ? stock.slice(0, 3) : [] }) };
+  }
   if (String(url).includes('category=instock')) {
     const u = new URL(url); const lim = +u.searchParams.get('limit'), off = +u.searchParams.get('offset');
     return { ok: true, json: async () => ({ items: stock.slice(off, off + lim), hasMore: off + lim < stock.length }) };
   }
   if (String(url).includes('/api/catalog')) {
     const q = decodeURIComponent(String(url));
-    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : [];
+    const out = /barcelona/i.test(q) ? [...items, jacket] : /madrid/i.test(q) ? madrid : /equipo/i.test(q) ? stock : [];
     return { ok: true, json: async () => ({ items: out }) };
   }
   if (String(url).includes('/api/bot/order')) return { ok: true, json: async () => ({ ok: true, orderId: 'ord123', total: 95000 }) };
@@ -73,6 +77,8 @@ await say(L, 'chao');
 await say(L, 'catálogo');
 r = await say(L, 'que tienes del Real Madrid ?');
 assert(!r.includes('[imagen]') && r.includes('/catalogo?q=Real%20Madrid'), 'muchos resultados: manda el catálogo filtrado, sin fotos');
+assert(r.includes('no tengo nada listo para entrega inmediata'), 'sin stock de ese equipo: lo dice');
+r = await say(L, 'que tienes de Equipo'); assert(r.includes('cat=instock') && r.includes('(3)'), 'con stock: manda segundo enlace solo entrega inmediata');
 assert((await say(L, 'dame la Barcelona')).includes('[imagen]'), 'pocos resultados: manda fotos');
 // Pedido armado desde el carrito web: el bot no responde
 await say(L, 'chao');

@@ -49,7 +49,9 @@ async function showPage(s, query, io, rawText = query) {
   // Muchos resultados (ej. "Real Madrid"): no se inunda el chat de fotos, se manda el catálogo ya filtrado.
   if (s.pool.length > PHOTOS) {
     s.step = 'search';
-    return io.reply(msg.catalogLink(query, items.length));
+    const { items: ready } = await io.searchCatalog(query, 0, 100, 'instock');
+    const nStock = WANTS_OTHER.test(rawText) ? ready.length : ready.filter((it) => !NOT_JERSEY.test(itemName(it))).length;
+    return io.reply(msg.catalogLink(query, items.length, nStock));
   }
   return showPool(s, 0, io);
 }

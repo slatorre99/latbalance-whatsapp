@@ -1,9 +1,9 @@
 import { config } from './config.js';
 
-export async function searchCatalog(query, offset = 0, limit = 5) {
+export async function searchCatalog(query, offset = 0, limit = 5, category = null) {
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (query === '__stock__') params.set('category', 'instock');
-  else params.set('q', query);
+  else { params.set('q', query); if (category) params.set('category', category); }
   const res = await fetch(`${config.appUrl}/api/catalog?${params}`, { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`catalog ${res.status}`);
   const data = await res.json();
