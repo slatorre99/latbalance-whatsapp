@@ -67,7 +67,7 @@ r = await say(L, 'la segunda'); assert(r.includes('Equipo11') && r.includes('tal
 await say(L, 'chao');
 await say(L, 'catálogo');
 r = await say(L, 'barcelona');
-assert((r.match(/\[imagen\]/g) || []).length === 4 && !r.includes('Extra1 —') && r.includes('Extra3') && r.includes('Si eliges una, te mando su foto'), '5 con foto y el resto en lista de texto');
+assert((r.match(/\[imagen\]/g) || []).length === 4 && !r.includes('Extra1 —') && r.includes('Extra3') && r.includes('te mando su foto'), '5 con foto y el resto en lista de texto');
 r = await say(L, '8'); assert(r.includes('[imagen]') && r.includes('Extra5'), 'al elegir una de la lista de texto manda su foto');
 // Palabras clave dentro de una frase larga
 await say(L, 'chao');

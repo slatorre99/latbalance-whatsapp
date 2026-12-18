@@ -4,11 +4,19 @@ export const fmt = (n) => new Intl.NumberFormat('es-CO', { style: 'currency', cu
 
 export const unitPrice = (it) => (Number(it.salePrice) > 0 ? Number(it.salePrice) : Number(it.basePrice ?? 0));
 // Limpia basura del scraping: saltos de línea, "[2 fotos]" y rangos de talla al final ("S-4XL").
+const ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+const decode = (t) =>
+  t.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENTITIES[n.toLowerCase()] ?? m);
+
+// Limpia basura del scraping: entidades HTML, saltos de línea, "[2 fotos]", rangos de talla ("S-4XL") y "Columbia".
 export const itemName = (it) =>
-  String(it.nameEs || it.name || '')
+  decode(String(it.nameEs || it.name || ''))
     .replace(/\[\s*\d+\s*fotos?\s*\]/gi, '')
     .replace(/\s+/g, ' ')
     .replace(/\s+(?:XS|S|M|L)\s*-\s*\d*X{0,3}L?\s*$/i, '')
+    .replace(/\bColumbia\b/g, 'Colombia')
     .trim();
 export const sizesOf = (it) => (it.inStock && it.sizesInStock?.length ? it.sizesInStock : it.sizes ?? []);
 
@@ -18,7 +26,7 @@ export const msg = {
   card: (it, n) =>
     `*${n}.* ${itemName(it)}\n📏 Tallas: ${sizesOf(it).join(', ') || 'consultar'}\n${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}${unitPrice(it) > 0 ? '\n💰 ' + fmt(unitPrice(it)) : ''}`,
   compact: (items, from) =>
-    items.map((it, i) => `*${from + i + 1}.* ${itemName(it)} — 📏 ${sizesOf(it).join(', ') || 'consultar'}${it.inStock ? ' ✅' : ' 📦'}`).join('\n') + '\n(✅ entrega inmediata · 📦 por encargo. Si eliges una, te mando su foto)',
+    items.map((it, i) => `*${from + i + 1}.* ${itemName(it)}\n📏 ${sizesOf(it).join(', ') || 'consultar'} · ${it.inStock ? '✅ Entrega inmediata' : '📦 Por encargo'}`).join('\n\n') + '\n\nElige una y te mando su foto 📸',
   listEnd: () =>
     `Dime cuál te gusta (por el número o por el nombre), o escríbeme otro equipo para buscar 🙂\n\n🔗 Mira todo el catálogo: ${config.appUrl}/catalogo`,
   askStockSize: '¡Claro! 👕 Para mostrarte solo lo que te sirve: ¿qué *talla* buscas? (S, M, L, XL, XXL…) o escribe *todas* para verlo todo.',
